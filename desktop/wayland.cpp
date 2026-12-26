@@ -32,9 +32,11 @@ Session::Session(string root):paths_(std::move(root)),converter_(paths_),dictati
     trace_=getenv("DOUBAO_ARCH_TEST_EVENTS")!=nullptr;
     compose_.display=[this](const PanelView &v,const string &s,int cursor){
         noticeUntil_=0;
-        // Rich contenteditable editors run composition/input/selection handlers
-        // for each preedit. Keep raw pinyin and its caret in the IM popup.
-        if(!app_.chat()||preedit_)preedit(s,cursor);
+        // Chromium caches the last rectangle across focus changes, even
+        // when another client replaced the compositor's anchor. An actual
+        // composition is needed when a no-op transaction produced no rect.
+        // Finish that composition normally, including cancellation.
+        if(!app_.chat()||preedit_||(!s.empty()&&!panel_.hasCaret()))preedit(s,cursor);
         if(v.choices&&!v.choices->items.empty()){
             panel_.draw(v);
             if(trace_)fprintf(stderr,"panel sent\n");
@@ -75,6 +77,8 @@ void Session::init(){
             };
             if(!strcmp(iface,"wl_compositor")&&ver>=4)
                 s.comp_=(wl_compositor*)bind(wl_compositor_interface,6);
+            else if(!strcmp(iface,"zwlr_layer_shell_v1"))
+                s.panel_.bindLayerShell(reg,n,ver);
             else if(!strcmp(iface,"wl_shm"))s.shm_=(wl_shm*)bind(wl_shm_interface,1);
             else if(!strcmp(iface,"wl_seat")&&!s.seat_&&ver>=5){
                 s.seat_=(wl_seat*)bind(wl_seat_interface,8);s.seatName_=n;
@@ -108,7 +112,7 @@ void Session::init(){
         .activate=[](void *p,zwp_input_method_v2*){
             auto &s=*static_cast<Session*>(p);
             s.pendingActive_=s.focusChange_=true;
-            s.panel_.resetCaret();s.caretRequest_=0;
+            s.panel_.resetCaret();s.previousBytes_=0;
             s.hints_=s.purpose_=0;s.decimal_=false;s.caret_={};s.focusFeedback_=false;s.echoSize_=s.echoHash_=0;
         },
         .deactivate=[](void *p,zwp_input_method_v2*){
@@ -141,6 +145,16 @@ void Session::init(){
             }
             if(s.trace_)fprintf(stderr,"caret count=%zu cursor=%u anchor=%u prior=%zu/%zu inserted=%zu\n",
                     value.size(),cursor,anchor,s.start_.before,s.start_.after,s.inserted_.size());
+            s.previousBytes_=0;
+            if(cursor==anchor&&cursor&&cursor<=value.size()){
+                auto end=value.data()+cursor;
+                auto start=g_utf8_find_prev_char(value.data(),end);
+                if(start){
+                    auto ch=g_utf8_get_char_validated(start,end-start);
+                    if((ch>=0x20&&ch<0x7f)||(ch>=0x3400&&ch<=0x9fff))
+                        s.previousBytes_=unsigned(end-start);
+                }
+            }
             s.caret_.capture(value,cursor,anchor);
         },
         .text_change_cause=[](void *p,zwp_input_method_v2*,uint32_t cause){
@@ -178,7 +192,9 @@ void Session::updateFocus(){
     bool block=(hints_&0xc0)||purpose_==8||purpose_==9||purpose_==2||purpose_==3||purpose_==4;
     bool permit=pendingActive_&&!block;
     if(focusChange_||permit!=enabled_){
-        cancel();dropGrab();preedit_=false;lastPreedit_.clear();
+        cancel();
+        dropGrab();
+        preedit_=false;lastPreedit_.clear();
         enabled_=permit;active_=pendingActive_;
         warmedOnFocus_=false;app_.begin(enabled_);
         if(enabled_)toolkit_.suspend();
@@ -215,7 +231,14 @@ void Session::startGrab(){
 }
 void Session::dropGrab(){
     deferred_.clear();
-    delayedAlt_=0;altTime_=0;dep_=latched_=locked_=layout_=0;
+    // A launcher can gain keyboard focus between Alt press and release.
+    // Virtual-keyboard state survives releasing the input-method grab.
+    // End momentary modifiers here and apply the new physical snapshot on
+    // acquisition. Keep Caps Lock and the selected layout intact.
+    if(keyboard_&&keymap_&&(dep_||latched_))
+        zwp_virtual_keyboard_v1_modifiers(keyboard_,0,0,locked_,layout_);
+    delayedAlt_=0;altTime_=0;dep_=latched_=0;
+    repeatArrow_=repeatLauncher_=false;
     eaten_.clear();repeatWhen_=altWhen_=0;holdCode_=0;shift_=0;
     if(grab_){zwp_input_method_keyboard_grab_v2_release(grab_);grab_=nullptr;}
 }
@@ -225,7 +248,17 @@ void Session::map(uint32_t format,int fd,uint32_t size){
     }
     auto *mem=static_cast<const char*>(mmap(nullptr,size,PROT_READ,MAP_PRIVATE,fd,0));
     if(mem==MAP_FAILED){close(fd);fail("keyboard map unavailable");return;}
-    auto *keymap=xkb_keymap_new_from_buffer(xkb_,mem,size-(mem[size-1]==0),XKB_KEYMAP_FORMAT_TEXT_V1,XKB_KEYMAP_COMPILE_NO_FLAGS);
+    const size_t len=size-(mem[size-1]==0);
+    if(keymap_&&keymapText_==string_view(mem,len)){
+        munmap(const_cast<char*>(mem),size);close(fd);
+        // New grabs always send a modifier snapshot. Avoid recompiling and
+        // re-publishing an unchanged keyboard layout to the entire desktop.
+        xkb_state_update_mask(state_,0,0,locked_,0,0,layout_);
+        if(trace_)fprintf(stderr,"keymap reused\n");
+        return;
+    }
+    keymapText_.assign(mem,len);
+    auto *keymap=xkb_keymap_new_from_buffer(xkb_,mem,len,XKB_KEYMAP_FORMAT_TEXT_V1,XKB_KEYMAP_COMPILE_NO_FLAGS);
     munmap(const_cast<char*>(mem),size);
     auto *state=keymap?xkb_state_new(keymap):nullptr;
     if(!state){if(keymap)xkb_keymap_unref(keymap);close(fd);fail("keyboard layout unsupported");return;}
@@ -277,10 +310,8 @@ void Session::commit(const string &text){
     if(!enabled_||focusChange_)return;
     if(!dictation_.running())panel_.hide();
     if(!text.empty()){
-        if(app_.chat()&&!dictation_.running()){
-            panel_.invalidateCaret();
-            caretRequest_=0;
-        }
+        previousBytes_=0;
+        if(app_.chat()&&!dictation_.running())panel_.invalidateCaret();
         echoSize_=text.size();
         echoHash_=std::hash<string_view>{}(text);
     }
@@ -379,6 +410,7 @@ void Session::toggle(){
     compose_.forget();
     if(dictation_.running())cancel();
     chinese_=!chinese_;
+    if(chinese_&&app_.chat())refreshChatCaret();
     notice(chinese_?"中文  ·  豆包":"英文  ·  ABC",750);
 }
 void Session::talk(bool hold){
@@ -475,6 +507,21 @@ void Session::checkCandidates(){
     while(!quit_&&!focusChange_&&!deferred_.empty()&&deliver(deferred_.front()))
         deferred_.pop_front();
 }
+bool Session::launcherEdit(xkb_keysym_t sym){
+    if(!enabled_||focusChange_||!app_.launcher())return false;
+    if(sym==XKB_KEY_BackSpace){
+        if(!previousBytes_)return false;
+        zwp_input_method_v2_delete_surrounding_text(ime_,previousBytes_,0);
+        zwp_input_method_v2_commit(ime_,serial_);
+        previousBytes_=0;
+        if(trace_)fprintf(stderr,"launcher backward edit\n");
+    }else{
+        previousBytes_=0;
+        commit(string(1,char(sym)));
+        if(trace_)fprintf(stderr,"launcher text edit\n");
+    }
+    return true;
+}
 void Session::key(uint32_t time,uint32_t code,bool down) {
     if(!state_||!enabled_||focusChange_)return;
     auto sym=xkb_state_key_get_one_sym(state_,code+8);
@@ -487,14 +534,14 @@ void Session::key(uint32_t time,uint32_t code,bool down) {
     const bool holdKey=cfg.hold.matches(sym,mods);
     const bool voiceKey=cfg.toggle.matches(sym,mods);
     auto forward=[&]{
-        if(down&&app_.chat()&&!modifier(sym)){
-            panel_.invalidateCaret();
-            caretRequest_=0;
+        if(down&&!modifier(sym)){
+            previousBytes_=0;
+            if(app_.chat())panel_.invalidateCaret();
         }
         zwp_virtual_keyboard_v1_key(keyboard_,time,code,down?1:0);
     };
     if(!down){
-        if(code==repeatCode_){repeatWhen_=0;repeatArrow_=false;}
+        if(code==repeatCode_){repeatWhen_=0;repeatArrow_=repeatLauncher_=false;}
         if(shiftKey&&shift_==code){
             if(compose_.composing()){
                 compose_.literal();
@@ -514,8 +561,10 @@ void Session::key(uint32_t time,uint32_t code,bool down) {
         if(!eaten_.erase(code))forward();
         return;
     }
-    if(eaten_.count(code))return;
-    repeatArrow_=false;
+    // Wayland repeats are client-side. A second physical down is a new
+    // stroke even if the last release went to a different focus or grab.
+    eaten_.erase(code);
+    repeatArrow_=repeatLauncher_=false;
     if(delayedAlt_&&code!=delayedAlt_&&!dictation_.running())passDelayedAlt();
     compose_.cancelPending();
     repeatWhen_=0;
@@ -559,6 +608,19 @@ void Session::key(uint32_t time,uint32_t code,bool down) {
         if(sym==XKB_KEY_Escape){eaten_.insert(code);notice("已取消",650);return;}
     }
     if(modifier(sym)){forward();return;}
+    // Noctalia receives a layer focus during Alt+Space. Use the text
+    // protocol for unmodified edits, leaving shortcuts to the application.
+    if(app_.launcher()&&!ctrl&&!alt&&!super&&!mod("Mod5")&&!compose_.composing()
+       &&!compose_.suggesting()&&!dictation_.running()&&
+       (((!chinese_||caps||shifted)&&sym>=XKB_KEY_space&&sym<=XKB_KEY_asciitilde)||
+        (!shifted&&sym==XKB_KEY_BackSpace))&&launcherEdit(sym)){
+        eaten_.insert(code);
+        if(repeatRate_>0){
+            repeatLauncher_=true;repeatCode_=code;repeatSym_=sym;
+            repeatWhen_=clockMs()+repeatDelay_;
+        }
+        return;
+    }
     if(ctrl||super||alt||!chinese_||caps||mod("Mod5")) {
         compose_.forget();
         if(compose_.composing()){compose_.reset();compose_.show();}
@@ -570,7 +632,7 @@ void Session::key(uint32_t time,uint32_t code,bool down) {
     const bool fastArrow=app_.chat()&&mods==0&&(sym==XKB_KEY_Left||sym==XKB_KEY_Right);
     const int firstRepeat=fastArrow?std::min(repeatDelay_,300):repeatDelay_;
     if(app_.chat()&&!compose_.composing()&&sym>=XKB_KEY_a&&sym<=XKB_KEY_z&&
-       clockMs()-caretRequest_>150)refreshChatCaret();
+       !panel_.hasCaret())panel_.awaitCaret(clockMs()+48);
     int64_t started=trace_?g_get_monotonic_time():0;
     bool consumed=compose_.press(sym,decimal_);
     if(trace_&&consumed)fprintf(stderr,"typed duration_us=%lld\n",static_cast<long long>(g_get_monotonic_time()-started));
@@ -598,8 +660,7 @@ void Session::refreshChatCaret(){
     // An empty preedit requests a fresh caret without editing the document.
     // Never wait synchronously for a roundtrip in the keyboard path.
     if(!ime_||!enabled_||focusChange_||preedit_||compose_.composing()||dictation_.running())return;
-    caretRequest_=clockMs();
-    panel_.awaitCaret(caretRequest_+30);
+    if(panel_.hasCaret())return;
     zwp_input_method_v2_set_preedit_string(ime_,"",0,0);
     zwp_input_method_v2_commit(ime_,serial_);
     wl_display_flush(display_);
@@ -608,6 +669,7 @@ void Session::pumpApp(){
     app_.pump();
     if(enabled_&&app_.chat())panel_.setOutputHeight(app_.outputHeight());
     if(enabled_&&app_.chat()&&!warmedOnFocus_){
+        panel_.awaitCaret(0);
         warmedOnFocus_=true;
         if(chinese_)converter_.prepareKeyboard();
         refreshChatCaret();
@@ -621,7 +683,9 @@ void Session::tick(){
     if(altWhen_&&now>=altWhen_){altWhen_=0;talk(true);}
     if(repeatWhen_&&now>=repeatWhen_) {
         repeatWhen_=0;
-        if(repeatArrow_&&app_.chat()&&enabled_&&!focusChange_&&!compose_.composing()&&
+        if(repeatLauncher_&&repeatRate_&&!latched_&&!dictation_.running()&&!compose_.composing()){
+            if(launcherEdit(repeatSym_))repeatWhen_=now+1000/repeatRate_;
+        }else if(repeatArrow_&&app_.chat()&&enabled_&&!focusChange_&&!compose_.composing()&&
            !dictation_.running()&&repeatRate_&&!dep_&&!latched_){
             auto stamp=arrowTime_+uint32_t(now-arrowStart_);
             zwp_virtual_keyboard_v1_key(keyboard_,stamp,repeatCode_,0);

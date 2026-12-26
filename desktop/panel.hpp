@@ -3,6 +3,7 @@
 #include <wayland-client.h>
 #include <wayland-cursor.h>
 #include "input-method-unstable-v2.h"
+#include "wlr-layer-shell-unstable-v1.h"
 #include <functional>
 
 namespace db {
@@ -33,7 +34,14 @@ class Panel {
     int width_=0;
     int px_=-1,py_=-1;
     bool mapped_=false;
-    bool horizontal_=false;
+    zwlr_layer_shell_v1 *layerManager_=nullptr;
+    zwlr_layer_surface_v1 *fallbackRole_=nullptr;
+    wl_surface *fallback_=nullptr;
+    bool fallbackReady_=false;
+    bool fallbackClosed_=false;
+    bool usingFallback_=false;
+    void clearFallback();
+    bool prepareFallback(int width,int height);
     bool trackCaret_=false;
     bool freshCaret_=false;
     bool pendingDraw_=false;
@@ -55,8 +63,10 @@ public:
     std::function<void(int)> page;
     void setup(wl_compositor*,wl_shm*,zwp_input_method_v2*);
     void pointer(wl_seat*,bool);
+    void bindLayerShell(wl_registry*,uint32_t,uint32_t);
     void resetCaret();
     void setOutputHeight(int height);
+    bool hasCaret()const{return freshCaret_;}
     void invalidateCaret(){freshCaret_=false;}
     void awaitCaret(int64_t deadlineMs);
     int64_t expiry() const;

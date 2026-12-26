@@ -35,3 +35,18 @@ DBA_TEST_ASSETS="$HOME/.local/share/doubao-arch/assets" DBA_EDITOR_CASE=aftertog
 ```
 
 源码归档可用 `tools/source-archive.sh v2.0.0 2.0.0` 从 Git 标签重新生成。归档排除引用本身哈希的 AUR 配方，生成后请与 `packaging/aur/doubao-arch/PKGBUILD` 中的首个 SHA-256 比对。维护包时在配方目录执行 `makepkg --printsrcinfo > .SRCINFO`，然后先在干净环境验证构建。
+
+## 启动器焦点回归
+
+在同一个隔离的 niri 桌面，先用 Electron 输入“你好”，再以 Alt+Space 打开真实 Noctalia 启动器，在英文状态输入 abc、退格、d，确认查询变为 abd。关闭启动器后返回原编辑器，重复一次，再输入 ces 并点选第五行。
+
+旧实现能复现错误横排。Electron 恢复焦点时没有重发原来的光标矩形，合成器仍然使用启动器最后的坐标。niri 项目中也有[同类的焦点切换报告](https://github.com/niri-wm/niri/issues/4063)。新版必要时使用真实拼音预编辑来取得更新后的矩形。若位置长期缺失且合成器支持 layer-shell，临时显示独立的竖排列表，不获取键盘焦点。收到有效位置后立即回到光标。Noctalia 独占面板的简单英文输入和退格使用原生文字编辑事件。快捷键与复杂字符留给应用处理。焦点交接清除瞬时修饰键，复用未改变的键盘映射。
+
+在 1920×1080 的独立 niri 上，回到 942×1056 底部输入框后，候选窗的 y 范围为 795–1004。五行均可命中，点选第五项得到“测速”。5 次键盘接管只加载一次布局。启动器的偶发失灵无法在旧版稳定复现，以上为新版路径的功能检查。
+
+安装 Noctalia、jq 和图形测试依赖后，可运行以下命令。
+
+```bash
+DBA_TEST_LAYOUT=laptop tests/nested.sh tests/launcher.sh
+DBA_TEST_LAYOUT=laptop tests/nested.sh tests/late-caret.sh
+```

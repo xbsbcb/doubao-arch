@@ -30,11 +30,17 @@ class Session {
     xkb_context *xkb_=nullptr;
     xkb_keymap *keymap_=nullptr;
     xkb_state *state_=nullptr;
+    string keymapText_;
     uint32_t serial_=0;
     bool quit_=false,failed_=false;
     bool active_=false,enabled_=false,hasKeyboard_=false;
     bool pendingActive_=false,focusChange_=false,externalEdit_=false;
     bool decimal_=false;
+    // Only a byte count for an immediately preceding, single-codepoint
+    // letter. Selection, emoji, and complex clusters use client editing.
+    unsigned previousBytes_=0;
+    bool repeatLauncher_=false;
+    bool launcherEdit(xkb_keysym_t sym);
     FocusedApp app_;
     bool warmedOnFocus_=false;
     bool repeatArrow_=false;
@@ -42,7 +48,7 @@ class Session {
     int64_t arrowStart_=0;
     void pumpApp();
     void refreshChatCaret();
-    int64_t caretRequest_=0;
+
     bool focusFeedback_=false;
     // A rich editor can report the state *preceding* our last commit.
     // Keep no document contents, only the length and hash of our own edit.

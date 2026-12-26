@@ -78,7 +78,7 @@ void prepareFonts(){
     }
     cairo_destroy(cr);cairo_surface_destroy(surface);
 }
-Dimensions dimensions(const PanelView &view,bool compact){
+Dimensions dimensions(const PanelView &view){
     auto fg=palette().foreground;
     const bool choices=view.choices&&!view.choices->items.empty();
     int start=view.index/pageSize*pageSize;
@@ -87,22 +87,14 @@ Dimensions dimensions(const PanelView &view,bool compact){
     int px=settings().fontSize;
     int top=std::max(40,48+(px-17));
     int rowH=std::max(28,34+(px-17)*3/2);
-    const bool horizontal=compact&&count_>0;
-    if(horizontal)top=std::max(28,34+(px-17));
-    int w=std::max(202,220+(px-17)*6),h=count_?top+rowH*(horizontal?1:count_)+8:50;
+    int w=std::max(202,220+(px-17)*6),h=count_?top+rowH*count_+8:50;
     {
         auto *surface=cairo_image_surface_create(CAIRO_FORMAT_ARGB32,1,1);
         auto *ctx=cairo_create(surface);
         Type font(ctx);
         if(choices) {
             w=std::max(w,100+font.put(view.preedit,0,0,std::max(12,px-1),fg,-1,true,true));
-            int columnWidth=75;
-            for(int i=0;i<count_;++i){
-                const int wordWidth=font.put(view.choices->items[start+i].word,0,0,px,fg,-1,false,true);
-                if(horizontal)columnWidth=std::max(columnWidth,wordWidth+36);
-                else w=std::max(w,68+wordWidth);
-            }
-            if(horizontal)w=std::max(w,16+count_*columnWidth);
+            for(int i=0;i<count_;++i)w=std::max(w,68+font.put(view.choices->items[start+i].word,0,0,px,fg,-1,false,true));
         }else if(view.level>=0){
             w=view.preview?420:346;
             if(view.preview)h=55+std::clamp(px,14,23)+14;
@@ -111,7 +103,7 @@ Dimensions dimensions(const PanelView &view,bool compact){
         w=std::min(440+std::max(0,px-17)*8,w);
         cairo_destroy(ctx);cairo_surface_destroy(surface);
     }
-    return {w,h,count_,top,rowH,px,horizontal};
+    return {w,h,count_,top,rowH,px};
 }
 void paintPanel(cairo_t *cr,const PanelView &view,Dimensions dim){
     const auto &colors=palette();
@@ -138,19 +130,14 @@ void paintPanel(cairo_t *cr,const PanelView &view,Dimensions dim){
             text.put(pageNo,w-labelWidth-16,mid,12,muted);
             color(cr,colors.separator);cairo_rectangle(cr,13,top-5,w-26,1);cairo_fill(cr);
             for(int i=0;i<count_;++i) {
-                const int y=top+(dim.horizontal?0:i*rowH);
-                const int left=8+(dim.horizontal?i*(w-16)/count_:0);
-                const int right=dim.horizontal?8+(i+1)*(w-16)/count_:w-8;
-                const int wordX=dim.horizontal?left+22:44;
+                int y=top+i*rowH;
                 bool selected=start+i==view.index;
                 if(selected){
-                    box(cr,left,y,right-left,rowH-1,8);
+                    box(cr,8,y,w-16,rowH-1,8);
                     color(cr,colors.selected); cairo_fill(cr);
                 }
-                text.put(std::to_string(i+1),dim.horizontal?left+6:19,y+(rowH-1)/2,
-                         labelSize,selected?colors.onSelected:muted);
-                text.put(view.choices->items[start+i].word,wordX,y+(rowH-1)/2,
-                         px,selected?colors.onSelected:fg,right-wordX-12);
+                text.put(std::to_string(i+1),19,y+(rowH-1)/2,labelSize,selected?colors.onSelected:muted);
+                text.put(view.choices->items[start+i].word,44,y+(rowH-1)/2,px,selected?colors.onSelected:fg,w-64);
             }
         }else if(view.level>=0) {
             color(cr,colors.error);cairo_arc(cr,20,25,4.5,0,2*M_PI);cairo_fill(cr);

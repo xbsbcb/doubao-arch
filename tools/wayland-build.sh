@@ -2,8 +2,9 @@
 set -euo pipefail
 cd "$(dirname "$0")/.."
 mkdir -p build/generated build/bin
-for protocol in input-method-unstable-v2 virtual-keyboard-unstable-v1; do
+for protocol in input-method-unstable-v2 virtual-keyboard-unstable-v1 wlr-layer-shell-unstable-v1 xdg-shell; do
     file="protocols/$protocol.xml"
+    if [[ "$protocol" == xdg-shell ]];then file=/usr/share/wayland-protocols/stable/xdg-shell/xdg-shell.xml;fi
     dest="build/generated/$protocol"
     wayland-scanner client-header "$file" "$dest.h"
     wayland-scanner private-code "$file" "$dest.c"

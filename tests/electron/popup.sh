@@ -15,6 +15,11 @@ if [[ "${DBA_EDITOR_CASE:-}" == popup-reflow ]];then
     done
     rg -q '"type":"relayout"' "$out/editor-events.jsonl"
 fi
-xdotool key --delay 65 n i h a o
+if [[ ${DBA_EDITOR_CASE:-} == popup-launcher ]];then
+    source tests/electron/launcher-cycle.sh
+    xdotool key --delay 58 c e s
+else
+    xdotool key --delay 65 n i h a o
+fi
 sleep .22
 python3 -I tests/electron/popup-position.py "$nwin"

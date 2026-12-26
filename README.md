@@ -98,3 +98,7 @@ doubao-arch fcitx5
 [构建与验证记录](docs/release.md) · [第三方说明](docs/third-party.md) · [版本发布](https://github.com/xbsbcb/doubao-arch/releases)
 
 原创适配代码采用 [NCMIT 非商业许可](LICENSE)。豆包原版程序、语音模型、词库、Wayland 协议和其他依赖适用各自的许可。本项目不提供原版账号同步或原版全部云端功能。
+
+### 兼容性说明
+
+Codex 和 ChatGPT 在切回窗口时有时不会重新发送光标位置。此时程序会使用正常的拼音预编辑重新获取坐标。如果暂时无法定位，在支持 layer-shell 的桌面会显示一个不抢焦点的竖排候选窗，等坐标恢复后再跟随光标。详细步骤见[启动器焦点回归](docs/release.md#启动器焦点回归)。

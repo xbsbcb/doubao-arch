@@ -17,7 +17,7 @@ void FocusedApp::finish(){
     std::string{}.swap(reply_);
 }
 void FocusedApp::begin(bool enabled){
-    finish();chat_=false;gotWindow_=false;outputHeight_=0;
+    finish();chat_=launcher_=noWindow_=false;gotWindow_=false;outputHeight_=0;
     if(!enabled)return;
     const char *path=getenv("NIRI_SOCKET");
     sockaddr_un addr{};addr.sun_family=AF_UNIX;
@@ -25,7 +25,7 @@ void FocusedApp::begin(bool enabled){
     memcpy(addr.sun_path,path,strlen(path)+1);
     fd_=socket(AF_UNIX,SOCK_STREAM|SOCK_CLOEXEC|SOCK_NONBLOCK,0);
     if(fd_<0)return;
-    constexpr char query[]="\"FocusedWindow\"\n\"FocusedOutput\"\n";
+    constexpr char query[]="\"FocusedWindow\"\n\"FocusedOutput\"\n\"Layers\"\n";
     if(connect(fd_,reinterpret_cast<const sockaddr*>(&addr),sizeof(addr))<0||
        send(fd_,query,sizeof(query)-1,MSG_NOSIGNAL)!=ssize_t(sizeof(query)-1)){
         finish();return;
@@ -58,7 +58,8 @@ void FocusedApp::parse(const char *line){
     auto *doc=json_tokener_parse(line);
     if(!doc)return;
     auto *ok=json_object_object_get(doc,"Ok");
-    auto *win=ok?json_object_object_get(ok,"FocusedWindow"):nullptr;
+    json_object *win=nullptr;
+    if(ok&&json_object_object_get_ex(ok,"FocusedWindow",&win)&&!win)noWindow_=true;
     if(win){
         gotWindow_=true;
         auto *id=json_object_object_get(win,"app_id");
@@ -72,6 +73,18 @@ void FocusedApp::parse(const char *line){
     auto *output=ok?json_object_object_get(ok,"FocusedOutput"):nullptr;
     auto *logical=output?json_object_object_get(output,"logical"):nullptr;
     if(logical)outputHeight_=json_object_get_int(json_object_object_get(logical,"height"));
+    auto *layers=ok?json_object_object_get(ok,"Layers"):nullptr;
+    if(noWindow_&&json_object_is_type(layers,json_type_array)){
+        for(size_t i=0;i<json_object_array_length(layers);++i){
+            auto *layer=json_object_array_get_idx(layers,i);
+            auto *name=json_object_get_string(json_object_object_get(layer,"namespace"));
+            auto *kb=json_object_get_string(json_object_object_get(layer,"keyboard_interactivity"));
+            if(name&&kb&&!strcmp(name,"noctalia-panel")&&!strcmp(kb,"Exclusive")){
+                launcher_=true;
+                break;
+            }
+        }
+    }
     json_object_put(doc);
 }
 }

@@ -28,12 +28,12 @@ rg '^ready' field.log
 sleep .2
 xdotool key --delay 45 n i h a o
 sleep .12
-rg -q '^popup geometry .*rows=5 .*horizontal=1' direct.log
+rg -q '^popup geometry .*rows=5 .*horizontal=0 fallback=1' direct.log
 touch move-caret
-for n in {1..70};do rg -q '^popup geometry .*rows=5 .*horizontal=0' direct.log &&break;sleep .02;done
+for n in {1..70};do rg -q '^popup geometry .*rows=5 .*horizontal=0 fallback=0' direct.log &&break;sleep .02;done
 rg '^moved' field.log
-rg '^popup geometry .*rows=5 .*horizontal=0' direct.log |tail -1
+rg '^popup geometry .*rows=5 .*horizontal=0 fallback=0' direct.log |tail -1
 xdotool key space
 sleep .15
 rg '^commit 你好$' field.log
-echo 'PASS late cursor position, compact fallback, normal full list and correct selection'
+echo 'PASS late cursor position, vertical fallback, normal full list and correct selection'

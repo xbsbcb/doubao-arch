@@ -13,6 +13,11 @@ assert rect,'no valid caret rectangle supplied to the compositor before first se
 cx,cy,cw,ch=rect[-1]
 width,height,count,top,step=map(int,re.findall(r'^popup geometry (\d+) (\d+) rows=(\d+) top=(\d+) rowh=(\d+)',lines,re.M)[-1])
 assert count==5
+if mode=='popup-launcher':
+    current=lines.rsplit('focus active=1',1)[-1]
+    assert 'horizontal=1' not in lines
+    assert re.search(r'^anchor [0-9]+ [0-9]+ [0-9]+ [1-9]',current,re.M),current[-800:]
+    assert 'rows=5' in current and 'fallback=0' in current
 timings=[int(t) for t in re.findall(r'^typed duration_us=(\d+)',lines,re.M)]
 def move(x,y):
     start=log.stat().st_size
@@ -43,7 +48,7 @@ above=mode!='popup-top'
 # This single full-height test tile has symmetric gaps. Get the client-area
 # origin from the actual tile and editor; a Wayland-local caret alone omits
 # both the top gap and the editor window's client-side decorations.
-tile=json.loads((out/'qa-windows.json').read_text())[0]['layout']
+tile=next(w['layout'] for w in json.loads((out/'qa-windows.json').read_text()) if w['app_id']=='chatgpt')
 editor=[item for item in map(json.loads,(out/'editor-events.jsonl').read_text().splitlines())
         if item['type']=='geometry'][-1]
 window_height=tile['window_size'][1]
@@ -63,8 +68,8 @@ for row in range(count):
 subprocess.run(['xdotool','click','1'],check=True)
 time.sleep(.22)
 name=Path(os.environ.get('DBA_RUNTIME',Path.cwd()/'build/runtime')).resolve()
-choices=json.loads(subprocess.check_output([name/'bin/lookup',name,'nihao']))
+choices=json.loads(subprocess.check_output([name/'bin/lookup',name,'ces' if mode=='popup-launcher' else 'nihao']))
 actual=(out/'editor-text').read_text()
-prefix='会议记录「北京' if mode=='popup-reflow' else '会议记录「'
+prefix={'popup-reflow':'会议记录「北京','popup-launcher':'会议记录「你好'}.get(mode,'会议记录「')
 assert actual==prefix+choices[4][0]+'」结束',actual
 print('PASS',mode,'all five rows visible and selectable, fifth result',choices[4][0])

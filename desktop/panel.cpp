@@ -69,10 +69,63 @@ void Panel::makeSurface(){
     };
     zwp_input_popup_surface_v2_add_listener(popup_,&events,this);
 }
+void Panel::bindLayerShell(wl_registry *reg,uint32_t name,uint32_t version){
+    if(layerManager_||version<3)return;
+    layerManager_=static_cast<zwlr_layer_shell_v1*>(wl_registry_bind(
+        reg,name,&zwlr_layer_shell_v1_interface,std::min(version,4u)));
+}
+void Panel::clearFallback(){
+    if(!fallback_)return;
+    if(usingFallback_){
+        mapped_=false;count_=0;px_=py_=-1;
+    }
+    usingFallback_=fallbackReady_=false;
+    zwlr_layer_surface_v1_destroy(fallbackRole_);
+    wl_surface_destroy(fallback_);
+    fallbackRole_=nullptr;
+    fallback_=nullptr;
+}
+bool Panel::prepareFallback(int width,int height){
+    // An IM popup with no current rectangle can be positioned using a
+    // different client's coordinates. A separate non-focusable layer
+    // keeps the complete list on the active output until the client answers.
+    if(!fallback_){
+        if(mapped_)unmap();
+        fallback_=wl_compositor_create_surface(comp_);
+        fallbackRole_=zwlr_layer_shell_v1_get_layer_surface(layerManager_,fallback_,nullptr,
+            ZWLR_LAYER_SHELL_V1_LAYER_OVERLAY,"doubao-arch-candidates");
+        static const zwlr_layer_surface_v1_listener listener={
+            [](void *data,zwlr_layer_surface_v1 *role,uint32_t serial,uint32_t,uint32_t){
+                auto &p=*static_cast<Panel*>(data);
+                if(role!=p.fallbackRole_)return;
+                zwlr_layer_surface_v1_ack_configure(role,serial);
+                const bool first=!p.fallbackReady_;
+                p.fallbackReady_=true;
+                if(first&&p.last_.choices&&!p.freshCaret_)p.render();
+            },
+            [](void *data,zwlr_layer_surface_v1 *role){
+                auto &p=*static_cast<Panel*>(data);
+                if(role!=p.fallbackRole_)return;
+                p.clearFallback();p.fallbackClosed_=true;
+                if(p.last_.choices)p.render();
+            }
+        };
+        zwlr_layer_surface_v1_add_listener(fallbackRole_,&listener,this);
+        zwlr_layer_surface_v1_set_keyboard_interactivity(fallbackRole_,
+            ZWLR_LAYER_SURFACE_V1_KEYBOARD_INTERACTIVITY_NONE);
+        zwlr_layer_surface_v1_set_exclusive_zone(fallbackRole_,0);
+        zwlr_layer_surface_v1_set_size(fallbackRole_,width,height);
+        wl_surface_commit(fallback_);
+        return false;
+    }
+    if(!fallbackReady_)return false;
+    zwlr_layer_surface_v1_set_size(fallbackRole_,width,height);
+    return true;
+}
 void Panel::resetCaret(){
     hide();
     caretDeadline_=0;
-    trackCaret_=freshCaret_=pendingDraw_=false;
+    trackCaret_=freshCaret_=pendingDraw_=fallbackClosed_=false;
     outputHeight_=caretY_=caretHeight_=contentOffset_=0;
 }
 void Panel::setOutputHeight(int height){
@@ -82,13 +135,13 @@ void Panel::setOutputHeight(int height){
 }
 void Panel::awaitCaret(int64_t deadlineMs){
     trackCaret_=true;
-    if(!freshCaret_&&!caretDeadline_)caretDeadline_=deadlineMs;
+    if(!freshCaret_&&!caretDeadline_&&deadlineMs>0)caretDeadline_=deadlineMs;
 }
 void Panel::onCaret(int32_t x,int32_t y,int32_t w,int32_t h){
     if(getenv("DOUBAO_ARCH_TEST_EVENTS"))fprintf(stderr,"anchor %d %d %d %d\n",x,y,w,h);
     if(h<=0||w<0||x<0||y<0){
         freshCaret_=false;
-        if(mapped_&&trackCaret_&&last_.choices&&!horizontal_)render();
+        if(mapped_&&trackCaret_&&last_.choices&&!usingFallback_)render();
         return;
     }
     const bool moved=caretY_!=y||caretHeight_!=h;
@@ -96,7 +149,7 @@ void Panel::onCaret(int32_t x,int32_t y,int32_t w,int32_t h){
     caretHeight_=h;
     freshCaret_=true;
     caretDeadline_=0;
-    if(pendingDraw_||(mapped_&&last_.choices&&(horizontal_||(moved&&trackCaret_))))render();
+    if(pendingDraw_||fallback_||(mapped_&&last_.choices&&moved&&trackCaret_))render();
 }
 int64_t Panel::expiry()const{
     if(!readingAt_)return caretDeadline_;
@@ -120,6 +173,7 @@ void Panel::tick(int64_t now){
     }
     readingAt_=0;
     if(queuedReading_.empty())return;
+    if(trackCaret_&&!freshCaret_&&!mapped_)return;
     if(mapped_&&last_.choices){
         last_.preedit=queuedReading_;
     }else{
@@ -136,13 +190,6 @@ void Panel::point(int x,int y){
 }
 int Panel::row()const{
     if(!mapped_||px_<edge||px_>=width_-edge||py_<top_)return -1;
-    if(horizontal_){
-        if(py_>=top_+rowH_||px_<8||px_>=width_-8)return -1;
-        for(int i=0;i<count_;++i){
-            if(px_<8+(i+1)*(width_-16)/count_)return i;
-        }
-        return -1;
-    }
     int r=(py_-top_)/rowH_;
     return r<count_?r:-1;
 }
@@ -156,7 +203,7 @@ void Panel::pointer(wl_seat *seat,bool enabled){
     static const wl_pointer_listener listener={
         .enter=[](void *v,wl_pointer *ptr,uint32_t serial,wl_surface *s,wl_fixed_t x,wl_fixed_t y){
             auto &p=*static_cast<Panel*>(v);
-            if(s!=p.surface_||!p.shm_)return;
+            if(s!=(p.usingFallback_?p.fallback_:p.surface_)||!p.shm_)return;
             p.point(wl_fixed_to_int(x),wl_fixed_to_int(y));
             if(!p.theme_)p.theme_=wl_cursor_theme_load(nullptr,24,p.shm_);
             auto *cursor=p.theme_?wl_cursor_theme_get_cursor(p.theme_,"left_ptr"):nullptr;
@@ -210,8 +257,14 @@ void Panel::draw(const PanelView &view) {
 }
 void Panel::render(){
     pendingDraw_=false;
-    const auto dims=dimensions(last_,trackCaret_&&!freshCaret_);
+    const auto dims=dimensions(last_);
     int w=dims.width,h=dims.height;
+    const bool safe=trackCaret_&&!freshCaret_&&dims.count&&layerManager_&&!fallbackClosed_;
+    if(safe){
+        if(!prepareFallback(w,h))return;
+    }else clearFallback();
+    usingFallback_=safe;
+    auto *target=safe?fallback_:surface_;
     // Niri chooses the side using the whole committed surface. Near a bottom
     // dock an unreserved overlay can cover a panel which technically fits.
     // Extend the transparent bounds just enough to choose the upper side.
@@ -229,12 +282,12 @@ void Panel::render(){
     const int sw=w*scale_,sh=(h+leading+trailing)*scale_;
     auto *f=allocate(shm_,sw,sh);
     if(!f)return;
-    if(getenv("DOUBAO_ARCH_TEST_EVENTS"))fprintf(stderr,"popup geometry %d %d rows=%d top=%d rowh=%d horizontal=%d\n",
-        w,h,dims.count,dims.top,dims.row,int(dims.horizontal));
+    if(getenv("DOUBAO_ARCH_TEST_EVENTS"))fprintf(stderr,"popup geometry %d %d rows=%d top=%d rowh=%d horizontal=0 fallback=%d\n",
+        w,h,dims.count,dims.top,dims.row,int(safe));
     if(contentOffset_!=leading)px_=py_=-1;
     contentOffset_=leading;
     count_=dims.count;top_=dims.top;rowH_=dims.row;
-    width_=w;horizontal_=dims.horizontal;
+    width_=w;
     auto *canvas=cairo_image_surface_create_for_data(static_cast<unsigned char*>(f->map),CAIRO_FORMAT_ARGB32,sw,sh,sw*4);
     auto *cr=cairo_create(canvas);
     cairo_scale(cr,scale_,scale_);
@@ -243,15 +296,16 @@ void Panel::render(){
     cairo_destroy(cr);cairo_surface_flush(canvas);cairo_surface_destroy(canvas);
     auto *input=wl_compositor_create_region(comp_);
     wl_region_add(input,0,leading,w,h);
-    wl_surface_set_input_region(surface_,input);
+    wl_surface_set_input_region(target,input);
     wl_region_destroy(input);
-    wl_surface_set_buffer_scale(surface_,scale_);
-    wl_surface_attach(surface_,f->buffer,0,0);
-    wl_surface_damage_buffer(surface_,0,0,sw,sh);
-    wl_surface_commit(surface_);
+    wl_surface_set_buffer_scale(target,scale_);
+    wl_surface_attach(target,f->buffer,0,0);
+    wl_surface_damage_buffer(target,0,0,sw,sh);
+    wl_surface_commit(target);
     mapped_=true;
 }
 void Panel::unmap(){
+    clearFallback();
     if(!mapped_)return;
     mapped_=false;count_=0;
     wl_surface_attach(surface_,nullptr,0,0);
@@ -267,6 +321,8 @@ void Panel::hide(){
 }
 void Panel::release(){
     hide();
+    if(layerManager_)zwlr_layer_shell_v1_destroy(layerManager_);
+    layerManager_=nullptr;
     if(popup_)zwp_input_popup_surface_v2_destroy(popup_);
     if(surface_)wl_surface_destroy(surface_);
     if(cursor_)wl_surface_destroy(cursor_);
