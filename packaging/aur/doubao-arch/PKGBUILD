@@ -10,7 +10,7 @@ depends=('cairo' 'curl' 'fcitx5' 'glib2' 'glibc' 'gtk4' 'harfbuzz' 'json-c' 'lib
          'libgcc' 'libnotify' 'libpulse' 'libseccomp' 'libstdc++' 'libxcb' 'libxkbcommon'
          'libxkbcommon-x11' 'openssl' 'pango' 'python' 'python-gobject' 'systemd' 'systemd-libs'
          'wayland' 'xcb-imdkit' 'xcb-util')
-makedepends=('clang' 'espeak-ng' 'ffmpeg' 'libarchive' 'llvm' 'pkgconf')
+makedepends=('clang' 'espeak-ng' 'ffmpeg' 'libarchive' 'llvm' 'pkgconf' 'wayland-protocols')
 optdepends=('python-sherpa-onnx: live on-device speech preview with the downloadable Zipformer model'
             'python-websockets: opt-in Seed ASR cloud transcription with your own API key'
             'pipewire-pulse: microphone capture on PipeWire desktops'
@@ -23,7 +23,7 @@ source=("$url/releases/download/v$pkgver/$pkgname-$pkgver.tar.gz"
         "https://lf-wave.doubaocdn.com/obj/doubao-ime/app/macos/$_macfile"
         "https://files.pythonhosted.org/packages/b9/7b/4cabc76fcc21c3c7d5c671d8783984d30ac9d3bb387c4ba784fca3cdfa3a/$_wheel")
 noextract=("$_macfile" "$_wheel")
-sha256sums=('e65eea3882fd704f30edad26ae5223848b6a897d201a93750711eb72cfe164cb'
+sha256sums=('b2d59d485d4340085c862a37368c02187fc0b59a233887d2ef5c69fd59be0fa4'
             '146c819062d4301190762a06a77a3b245ef4412a74f604a36c35a785892db6d8'
             'd53b1e8ad2cdb815fb2cb604ed3123372f5a28c6f447571244aca36fc62a286f')
 
