@@ -1,0 +1,21 @@
+[Desktop Entry]
+Type=Application
+Name=豆包输入法
+Name[en]=Doubao Input
+GenericName=离线拼音和语音输入
+Comment=切换豆包和 Fcitx5，查看快捷键并试打
+Exec=/usr/bin/doubao-arch panel
+Icon=doubao-arch
+Terminal=false
+Categories=Utility;Accessibility;
+Keywords=豆包;语音;输入法;Doubao;Pinyin;Fcitx5;Voice;Shurufa;
+StartupNotify=false
+Actions=Direct;Fallback;
+
+[Desktop Action Direct]
+Name=切换到豆包
+Exec=/usr/bin/doubao-arch doubao
+
+[Desktop Action Fallback]
+Name=切回 Fcitx5
+Exec=/usr/bin/doubao-arch fcitx5

@@ -1,0 +1,55 @@
+[
+  {
+    "variant": "lite",
+    "version": "LiteASR",
+    "file": "model.flute",
+    "bytes": 185377526,
+    "sha256": "3a46e175f322822f368d970580271888383cc571996776754a17af669b48867d",
+    "urls": [
+      "https://lf3-effectcdn-tos.byteeffecttos.com/obj/ies.fe.effect/b78e55b937a6f7da432097d2d9dc7214?module=model"
+    ]
+  },
+  {
+    "variant": "context",
+    "version": "1.1",
+    "file": "context.zip",
+    "bytes": 108300553,
+    "sha256": "d992d0c8b6eece4b5bbf83af32607f4e39ded191e2f51f778c88a3e09d5723ab",
+    "urls": [
+      "https://lf26-effect-aweme.byteeffecttos.com/obj/ies.fe.effect/32c387bc13445d1b020077c168c0d2c9?module=model",
+      "https://n98-lf-effect-aweme-302-ncdn.byteeffecttos.com/obj/ies.fe.effect/32c387bc13445d1b020077c168c0d2c9?module=model"
+    ]
+  },
+  {
+    "variant": "general",
+    "version": "1.8",
+    "file": "general.flute",
+    "bytes": 463455256,
+    "sha256": "4a4ba695eb92f6f64b7cc15684f365ff0e2333184ea3b4682cc2bc7388b5bb49",
+    "urls": [
+      "https://lf26-effect-aweme.byteeffecttos.com/obj/ies.fe.effect/a6846b0a91ac8a9579468e252c1da2e5?module=model",
+      "https://n98-lf-effect-aweme-302-ncdn.byteeffecttos.com/obj/ies.fe.effect/a6846b0a91ac8a9579468e252c1da2e5?module=model"
+    ]
+  },
+  {
+    "variant": "pro",
+    "version": "1.5",
+    "file": "pro.flute",
+    "bytes": 1487023817,
+    "sha256": "b9dc01cefd64d493a6dfdb326bd7ed83082ed0e441000fe28096b5d2def2a4fc",
+    "urls": [
+      "https://lf26-effect-aweme.byteeffecttos.com/obj/ies.fe.effect/4f19c90670291b502a4dd34b936e5f2f?module=model",
+      "https://n98-lf-effect-aweme-302-ncdn.byteeffecttos.com/obj/ies.fe.effect/4f19c90670291b502a4dd34b936e5f2f?module=model"
+    ]
+  },
+  {
+    "variant": "preview",
+    "version": "2025-04-01",
+    "file": "sherpa-onnx-streaming-zipformer-small-ctc-zh-int8-2025-04-01.tar.bz2",
+    "bytes": 21264113,
+    "sha256": "b3b309f7ce4a737195fcc6963ea19b0653a7d3401580af5ae0d3e284cbb71f0b",
+    "urls": [
+      "https://github.com/k2-fsa/sherpa-onnx/releases/download/asr-models/sherpa-onnx-streaming-zipformer-small-ctc-zh-int8-2025-04-01.tar.bz2"
+    ]
+  }
+]

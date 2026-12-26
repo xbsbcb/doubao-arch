@@ -1,0 +1,9 @@
+[Unit]
+Description=Fcitx 5 fallback for Doubao Arch
+PartOf=graphical-session.target
+ConditionPathExists=!%t/doubao-arch.ready
+
+[Service]
+ExecStart=/usr/bin/fcitx5
+Type=dbus
+BusName=org.fcitx.Fcitx5

@@ -1,0 +1,11 @@
+[Desktop Entry]
+Type=Application
+Name=切换豆包与 Fcitx5
+Name[en]=Switch Doubao and Fcitx5
+Comment=在豆包和原有输入法之间切换
+Exec=/usr/bin/doubao-arch toggle
+Icon=doubao-arch
+Terminal=false
+Categories=Utility;Accessibility;
+Keywords=输入法;切换;豆包;Fcitx5;Doubao;Switch;
+StartupNotify=false

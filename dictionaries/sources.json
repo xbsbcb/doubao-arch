@@ -1,0 +1,170 @@
+{
+  "cn_dicts/base.dict.yaml": {
+    "url": "https://raw.githubusercontent.com/gaboolic/rime-frost/e69c8d9994ddc378d63a3f6e60e9122e9f29da9b/cn_dicts/base.dict.yaml",
+    "sha256": "819cdc83e84889a6eebc4a97e46a6062ae5ab7733d056e38adccdc6479a3079c",
+    "group": "common",
+    "bytes": 9937947
+  },
+  "cn_dicts/ext.dict.yaml": {
+    "url": "https://raw.githubusercontent.com/gaboolic/rime-frost/e69c8d9994ddc378d63a3f6e60e9122e9f29da9b/cn_dicts/ext.dict.yaml",
+    "sha256": "be99d72f2155e45ef57aeb7936a58d44f90e7d4000925e949934f9d7b334ab5e",
+    "group": "common",
+    "bytes": 7711375
+  },
+  "cn_dicts/others.dict.yaml": {
+    "url": "https://raw.githubusercontent.com/gaboolic/rime-frost/e69c8d9994ddc378d63a3f6e60e9122e9f29da9b/cn_dicts/others.dict.yaml",
+    "sha256": "3a0ec49f3808fc006144db30207be3cdb24f8d538a6b56ae7df8b507bffc015b",
+    "group": "common",
+    "bytes": 148484
+  },
+  "cn_dicts_cell/animal.dict.yaml": {
+    "url": "https://raw.githubusercontent.com/gaboolic/rime-frost/e69c8d9994ddc378d63a3f6e60e9122e9f29da9b/cn_dicts_cell/animal.dict.yaml",
+    "sha256": "c57169a197638b25dc550496418ba3e1732ea3fdba981eb566f4b6b98a306479",
+    "group": "life",
+    "bytes": 18797
+  },
+  "cn_dicts_cell/composite.dict.yaml": {
+    "url": "https://raw.githubusercontent.com/gaboolic/rime-frost/e69c8d9994ddc378d63a3f6e60e9122e9f29da9b/cn_dicts_cell/composite.dict.yaml",
+    "sha256": "a3f5ddf9775a2a53115f95a91b3cf544b0f048386658e4ad6d0ff32d8489f5ca",
+    "group": "common",
+    "bytes": 21179409
+  },
+  "cn_dicts_cell/computer.dict.yaml": {
+    "url": "https://raw.githubusercontent.com/gaboolic/rime-frost/e69c8d9994ddc378d63a3f6e60e9122e9f29da9b/cn_dicts_cell/computer.dict.yaml",
+    "sha256": "a92fe61d48b53d1d20f1e66be4ca83ac2e8be0caa1fa3f383c5c15de6cb7d5ea",
+    "group": "tech",
+    "bytes": 1030
+  },
+  "cn_dicts_cell/exthot.dict.yaml": {
+    "url": "https://raw.githubusercontent.com/gaboolic/rime-frost/e69c8d9994ddc378d63a3f6e60e9122e9f29da9b/cn_dicts_cell/exthot.dict.yaml",
+    "sha256": "d1510996d669e303735933afbc3a81aafc501c468c9fa3cfb8767c4a9606da42",
+    "group": "common",
+    "bytes": 50350
+  },
+  "cn_dicts_cell/food.dict.yaml": {
+    "url": "https://raw.githubusercontent.com/gaboolic/rime-frost/e69c8d9994ddc378d63a3f6e60e9122e9f29da9b/cn_dicts_cell/food.dict.yaml",
+    "sha256": "172ea6e0e7d5a8a4f0d5c9031a234350ad2e854627bd1333b262d78654286f31",
+    "group": "life",
+    "bytes": 4573575
+  },
+  "cn_dicts_cell/game.dict.yaml": {
+    "url": "https://raw.githubusercontent.com/gaboolic/rime-frost/e69c8d9994ddc378d63a3f6e60e9122e9f29da9b/cn_dicts_cell/game.dict.yaml",
+    "sha256": "ef7246c6c113b24b8033091926338b637b17a21a3e1037c536c47605cbdc72b7",
+    "group": "life",
+    "bytes": 5405626
+  },
+  "cn_dicts_cell/geography.dict.yaml": {
+    "url": "https://raw.githubusercontent.com/gaboolic/rime-frost/e69c8d9994ddc378d63a3f6e60e9122e9f29da9b/cn_dicts_cell/geography.dict.yaml",
+    "sha256": "f78cec3f88f6bbcb8970c6174d68819df16d0f1a7731fa8ecf30f7e15602b956",
+    "group": "subject",
+    "bytes": 85547
+  },
+  "cn_dicts_cell/history.dict.yaml": {
+    "url": "https://raw.githubusercontent.com/gaboolic/rime-frost/e69c8d9994ddc378d63a3f6e60e9122e9f29da9b/cn_dicts_cell/history.dict.yaml",
+    "sha256": "ef2a7e08e9d2729d36d1e24cbd3f3444cca1b0eb4fae11cc0e0f925cf1525305",
+    "group": "subject",
+    "bytes": 465641
+  },
+  "cn_dicts_cell/idiom.dict.yaml": {
+    "url": "https://raw.githubusercontent.com/gaboolic/rime-frost/e69c8d9994ddc378d63a3f6e60e9122e9f29da9b/cn_dicts_cell/idiom.dict.yaml",
+    "sha256": "a8c019c1d0f6f660d6561faa28e41f378c1407b8c6669f633b76141003df89aa",
+    "group": "common",
+    "bytes": 1665450
+  },
+  "cn_dicts_cell/industry_product.dict.yaml": {
+    "url": "https://raw.githubusercontent.com/gaboolic/rime-frost/e69c8d9994ddc378d63a3f6e60e9122e9f29da9b/cn_dicts_cell/industry_product.dict.yaml",
+    "sha256": "83bac41f9c637d5653772a4a20665cd10f73ac1762cc3a979b236a65a6c8d8e0",
+    "group": "tech",
+    "bytes": 108977
+  },
+  "cn_dicts_cell/inputmethod.dict.yaml": {
+    "url": "https://raw.githubusercontent.com/gaboolic/rime-frost/e69c8d9994ddc378d63a3f6e60e9122e9f29da9b/cn_dicts_cell/inputmethod.dict.yaml",
+    "sha256": "20008c6997112c269061d45572d353df5b9bd83c47bbd1c5bc35ccf64c7855f6",
+    "group": "tech",
+    "bytes": 4067
+  },
+  "cn_dicts_cell/literature.dict.yaml": {
+    "url": "https://raw.githubusercontent.com/gaboolic/rime-frost/e69c8d9994ddc378d63a3f6e60e9122e9f29da9b/cn_dicts_cell/literature.dict.yaml",
+    "sha256": "d2baf7b5a2a50252d9b970feda4b061e90692afc0dc4d394cf38ccf663b68880",
+    "group": "subject",
+    "bytes": 1398003
+  },
+  "cn_dicts_cell/media.dict.yaml": {
+    "url": "https://raw.githubusercontent.com/gaboolic/rime-frost/e69c8d9994ddc378d63a3f6e60e9122e9f29da9b/cn_dicts_cell/media.dict.yaml",
+    "sha256": "028f3513a33290f1d8b97b215775238294a0086af0e7d675a449ba220609f220",
+    "group": "life",
+    "bytes": 317
+  },
+  "cn_dicts_cell/medication.dict.yaml": {
+    "url": "https://raw.githubusercontent.com/gaboolic/rime-frost/e69c8d9994ddc378d63a3f6e60e9122e9f29da9b/cn_dicts_cell/medication.dict.yaml",
+    "sha256": "f58f41c6167aac2c34fe73f6eeacc00693d27d5adb16b8d977acfd33fa76172f",
+    "group": "subject",
+    "bytes": 5522609
+  },
+  "cn_dicts_cell/music.dict.yaml": {
+    "url": "https://raw.githubusercontent.com/gaboolic/rime-frost/e69c8d9994ddc378d63a3f6e60e9122e9f29da9b/cn_dicts_cell/music.dict.yaml",
+    "sha256": "0b5822b6ca5ce738b50bdb524cebc86b74a733cc0afe47426c24ec97b6d65c33",
+    "group": "life",
+    "bytes": 697
+  },
+  "cn_dicts_cell/place.dict.yaml": {
+    "url": "https://raw.githubusercontent.com/gaboolic/rime-frost/e69c8d9994ddc378d63a3f6e60e9122e9f29da9b/cn_dicts_cell/place.dict.yaml",
+    "sha256": "5d92dec70a50cc4936c292bcb7d2dc6c83c84961d0458cb3ec0bff396ccda647",
+    "group": "life",
+    "bytes": 184029
+  },
+  "cn_dicts_cell/shulihua.dict.yaml": {
+    "url": "https://raw.githubusercontent.com/gaboolic/rime-frost/e69c8d9994ddc378d63a3f6e60e9122e9f29da9b/cn_dicts_cell/shulihua.dict.yaml",
+    "sha256": "87fd06c33065443f68a16ab2faa3f12ec0c42b4cd582a1b18001bc5b599d008e",
+    "group": "subject",
+    "bytes": 1328820
+  },
+  "cn_dicts_cell/sport.dict.yaml": {
+    "url": "https://raw.githubusercontent.com/gaboolic/rime-frost/e69c8d9994ddc378d63a3f6e60e9122e9f29da9b/cn_dicts_cell/sport.dict.yaml",
+    "sha256": "eda6dcfa367d3e69a542c59e879311dd0045b38dfa3db99f647d81ff597e6fe2",
+    "group": "life",
+    "bytes": 436778
+  },
+  "thu-IT.txt": {
+    "url": "https://raw.githubusercontent.com/thunlp/THUOCL/a30ce79d895d01ab5132a5c74c29703ff7efb4cc/data/THUOCL_IT.txt",
+    "sha256": "e8cd42c9f5559735fa3bfb91515cbe051f991efd4a803038a1d5c0da85af3526",
+    "group": "tech",
+    "bytes": 308187
+  },
+  "thu-caijing.txt": {
+    "url": "https://raw.githubusercontent.com/thunlp/THUOCL/a30ce79d895d01ab5132a5c74c29703ff7efb4cc/data/THUOCL_caijing.txt",
+    "sha256": "68e63d2009e59c6f388eeaa789d19b6a681657de3e8e56cc3479b21cd8548542",
+    "group": "subject",
+    "bytes": 62296
+  },
+  "thu-law.txt": {
+    "url": "https://raw.githubusercontent.com/thunlp/THUOCL/a30ce79d895d01ab5132a5c74c29703ff7efb4cc/data/THUOCL_law.txt",
+    "sha256": "8ef1a5f41052ac95dedde88b167c5031a43b3e0211bf128b6125736cc76ef7b2",
+    "group": "subject",
+    "bytes": 277745
+  },
+  "ice-mixed.txt": {
+    "url": "https://raw.githubusercontent.com/iDvel/rime-ice/1b6b7d8f02889df9a7fb17e6597bcb4b3835c8f9/en_dicts/cn_en.txt",
+    "sha256": "e52ffc88598eb3d4db476a10064df3e8bbb6c23bc4c3969723f3dfab45ad4089",
+    "group": "tech",
+    "bytes": 16050
+  },
+  "ice-license": {
+    "url": "https://raw.githubusercontent.com/iDvel/rime-ice/1b6b7d8f02889df9a7fb17e6597bcb4b3835c8f9/LICENSE",
+    "sha256": "3972dc9744f6499f0f9b2dbf76696f2ae7ad8af9b23dde66d6af86c9dfb36986",
+    "group": "license",
+    "bytes": 35149
+  },
+  "thu-LICENSE": {
+    "url": "https://raw.githubusercontent.com/thunlp/THUOCL/a30ce79d895d01ab5132a5c74c29703ff7efb4cc/LICENSE",
+    "sha256": "db4b8cca414db4cf487b933d07a0514f77caf44f9f3d392f2bc9d7ba0d511c58",
+    "group": "license",
+    "bytes": 1063
+  },
+  "LICENSE": {
+    "url": "https://raw.githubusercontent.com/gaboolic/rime-frost/e69c8d9994ddc378d63a3f6e60e9122e9f29da9b/LICENSE",
+    "sha256": "3972dc9744f6499f0f9b2dbf76696f2ae7ad8af9b23dde66d6af86c9dfb36986",
+    "group": "license",
+    "bytes": 35149
+  }
+}

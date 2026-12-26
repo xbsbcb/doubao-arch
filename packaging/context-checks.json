@@ -1,0 +1,17 @@
+{
+  "cppjieba_dict/hmm_model.utf8": "f17790586ac86dd048c8adffed052c4bd2b28ed0682972c1275e59040c0589a7",
+  "cppjieba_dict/jieba.dict.utf8": "c9cbbb30e17a0d7feaa1b81debd47262875cd090cffa2604fc2adbe29a96b320",
+  "cppjieba_dict/user.dict.utf8": "495bbf49270408a1234690e1e6a97328f30a482a7a72aa769e8a12e8714b0c62",
+  "ner_model/car_ner_model_15.convert": "feb5920d8fd42ea3d90e5430726002da81c4bf4ce7e2c582394746ec7b8dc58d",
+  "ner_model/compression_result.json": "5182f1a242924d20b1055cbba6a91ad73a5a9852fa23d32ad9eb11f7083d927a",
+  "ner_model/current_revision": "8a991c9843dec0fe8d82edd3ddc293479959ad3de84c02c53424ce86696fd280",
+  "ner_model/digi_ner_model_10.convert": "e3da4c23f49ffae49484b28cfa85e2e709474f3d5d3de166455fac99c4c86759",
+  "ner_model/food_ner_model_15.convert": "de48bcc52bfb151db66c74f9b6f37f7b2553d660242f8f1b211b8197bd49234d",
+  "ner_model/med_ner_model_new_10.convert": "0da3fd06a2d431d5c8467999ae2a05170c685651350a48d1cce8ada121429919",
+  "ner_model/meta.json": "1a767408df4ececf55778e32117be00fda648f656e731a6711b31c32c05a3843",
+  "ner_model/ner_8kw_0827_pc1_25.convert": "ad01a814aefe7faedc0eac52e07bf132463ba73dad4529c102044d0eb697ce7d",
+  "ner_model/user.txt": "81e151dcd8b98c43e4565a22b781dfa14f09040f757d48a28530f44372fcf6e8",
+  "ner_model/video_ner_v3_0122_10.convert": "7c9d58ab016e0780caee086413066f56c4e6137eafd37c813e2600a591497e8f",
+  "pinyin_dict/hzpy-utf8.txt": "6512602117d9cc627bb65b5c0a4983fc5371483b618b315dc773111a171f73a3",
+  "pinyin_dict/simplified2traditional.txt": "da2db429c94fed6d87eb9149969c13e252fe5367e9c11993ca357a37ad92734c"
+}
