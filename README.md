@@ -13,10 +13,10 @@
 ```bash
 git clone https://github.com/xbsbcb/doubao-arch.git
 cd doubao-arch/packaging/aur/doubao-arch
-paru -B .
+paru -Bi .
 ```
 
-也可以在该目录检查 `PKGBUILD` 后运行 `makepkg -si`。只有软件包安装与系统依赖需要 pacman 授权。安装后执行 `systemctl --user daemon-reload`，再从应用菜单打开 **豆包输入法**，或运行 `doubao-arch`。
+只想构建时使用 `paru -B .`。也可以在该目录检查 `PKGBUILD` 后运行 `makepkg -si`。只有软件包安装与系统依赖需要 pacman 授权。安装后执行 `systemctl --user daemon-reload`，再从应用菜单打开 **豆包输入法**，或运行 `doubao-arch`。
 
 ### 将 GitHub 仓库加入 paru
 
