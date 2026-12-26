@@ -1,0 +1,43 @@
+# Maintainer: xbsbcb <139330219+xbsbcb@users.noreply.github.com>
+pkgname=doubao-arch
+pkgver=2.0.0
+pkgrel=1
+pkgdesc='Unofficial Doubao Pinyin adapter for Wayland with downloadable offline speech and dictionaries'
+arch=('x86_64')
+url='https://github.com/xbsbcb/doubao-arch'
+license=('LicenseRef-NCMIT' 'LicenseRef-Doubao' 'MIT')
+depends=('cairo' 'curl' 'fcitx5' 'glib2' 'glibc' 'gtk4' 'harfbuzz' 'json-c' 'libc++' 'libc++abi'
+         'libgcc' 'libnotify' 'libpulse' 'libseccomp' 'libstdc++' 'libxcb' 'libxkbcommon'
+         'libxkbcommon-x11' 'openssl' 'pango' 'python' 'python-gobject' 'systemd' 'systemd-libs'
+         'wayland' 'xcb-imdkit' 'xcb-util')
+makedepends=('clang' 'espeak-ng' 'ffmpeg' 'libarchive' 'llvm' 'pkgconf')
+optdepends=('python-sherpa-onnx: live on-device speech preview with the downloadable Zipformer model'
+            'python-websockets: opt-in Seed ASR cloud transcription with your own API key'
+            'pipewire-pulse: microphone capture on PipeWire desktops'
+            'fcitx5-gtk: GTK clients using the Fcitx D-Bus interface'
+            'fcitx5-qt: Qt clients using the Fcitx D-Bus interface'
+            'noto-fonts-cjk: Chinese fonts')
+_macfile=DoubaoImeInstaller_v1010305_release_20261211_171010_0bed82ab.zip
+_wheel=pypinyin-0.55.0-py2.py3-none-any.whl
+source=("$url/releases/download/v$pkgver/$pkgname-$pkgver.tar.gz"
+        "https://lf-wave.doubaocdn.com/obj/doubao-ime/app/macos/$_macfile"
+        "https://files.pythonhosted.org/packages/b9/7b/4cabc76fcc21c3c7d5c671d8783984d30ac9d3bb387c4ba784fca3cdfa3a/$_wheel")
+noextract=("$_macfile" "$_wheel")
+sha256sums=('e65eea3882fd704f30edad26ae5223848b6a897d201a93750711eb72cfe164cb'
+            '146c819062d4301190762a06a77a3b245ef4412a74f604a36c35a785892db6d8'
+            'd53b1e8ad2cdb815fb2cb604ed3123372f5a28c6f447571244aca36fc62a286f')
+
+build() {
+    cd "$pkgname-$pkgver"
+    ./tools/build-arch.sh "$srcdir/$_macfile" "$srcdir/$_wheel"
+}
+
+check() {
+    cd "$pkgname-$pkgver"
+    ./tests/arch-check.sh
+}
+
+package() {
+    cd "$pkgname-$pkgver"
+    ./tools/stage-arch.sh "$pkgdir"
+}
