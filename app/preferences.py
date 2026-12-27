@@ -21,6 +21,7 @@ DEFAULTS={
     'keys':{'hold':'Alt_R','toggle':'Control+Alt+v','language':'Control+space','cancel':'Escape',
             'previous':'minus','next':'equal','fallback':'Super+Control+space'},
     'shift':'both','hold_ms':230,'predict':False,'context':True,'predict_ms':3500,
+    'fixed_chat_panel':False,
     'font_family':'Source Han Sans CN','font_size':17,'context_entities':True,'voice_context':True,
     'offline_model':'general','voice_display':'inline','fallback_model':'general','verified_models':{},
     'vocabulary':15,'chinese_punct':True,'phrases':[],'voice':'local','cloud_consent':False,'resource':'volc.seedasr.sauc.duration',

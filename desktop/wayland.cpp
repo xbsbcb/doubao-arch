@@ -36,7 +36,7 @@ Session::Session(string root):paths_(std::move(root)),converter_(paths_),dictati
         // when another client replaced the compositor's anchor. An actual
         // composition is needed when a no-op transaction produced no rect.
         // Finish that composition normally, including cancellation.
-        if(!app_.chat()||preedit_||(!s.empty()&&!panel_.hasCaret()))preedit(s,cursor);
+        if(!app_.chat()||preedit_||(!s.empty()&&!panel_.hasCaret()&&!panel_.fixed()))preedit(s,cursor);
         if(v.choices&&!v.choices->items.empty()){
             panel_.draw(v);
             if(trace_)fprintf(stderr,"panel sent\n");
@@ -631,8 +631,10 @@ void Session::key(uint32_t time,uint32_t code,bool down) {
     }
     const bool fastArrow=app_.chat()&&mods==0&&(sym==XKB_KEY_Left||sym==XKB_KEY_Right);
     const int firstRepeat=fastArrow?std::min(repeatDelay_,300):repeatDelay_;
-    if(app_.chat()&&!compose_.composing()&&sym>=XKB_KEY_a&&sym<=XKB_KEY_z&&
-       !panel_.hasCaret())panel_.awaitCaret(clockMs()+48);
+    if(!compose_.composing()&&sym>=XKB_KEY_a&&sym<=XKB_KEY_z){
+        panel_.beginReading(app_.chat()&&cfg.fixedChatPanel);
+        if(app_.chat()&&!panel_.fixed()&&!panel_.hasCaret())panel_.awaitCaret(clockMs()+48);
+    }
     int64_t started=trace_?g_get_monotonic_time():0;
     bool consumed=compose_.press(sym,decimal_);
     if(trace_&&consumed)fprintf(stderr,"typed duration_us=%lld\n",static_cast<long long>(g_get_monotonic_time()-started));

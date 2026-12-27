@@ -3,6 +3,10 @@
 niri msg -j outputs >"$out/outputs.json"
 nwin=$(xdotool search --name niri |head -1)
 xdotool getwindowgeometry --shell "$nwin" >"$out/niri.geometry"
+if [[ ${DBA_EDITOR_CASE:-} == popup-repeat || ${DBA_EDITOR_CASE:-} == popup-fixed ]];then
+    python3 -I tests/electron/popup-repeat.py "$nwin"
+    return 0
+fi
 if [[ "${DBA_WAIT_IDLE:-0}" == 1 ]];then
     sleep 34
     test -z "$(cat "/proc/$im/task/$im/children")" || { echo 'Keyboard still active';exit 1; }

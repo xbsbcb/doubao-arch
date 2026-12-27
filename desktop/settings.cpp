@@ -76,6 +76,8 @@ const Settings &settings(){
     apply("hold",s.hold);apply("toggle",s.toggle);apply("language",s.language);
     apply("cancel",s.cancel);apply("previous",s.previous);apply("next",s.next);
     if(auto *e=json_object_object_get(doc,"shift");json_object_is_type(e,json_type_string))s.tap=json_object_get_string(e);
+    if(auto *e=json_object_object_get(doc,"fixed_chat_panel");json_object_is_type(e,json_type_boolean))
+        s.fixedChatPanel=json_object_get_boolean(e);
     if(auto *e=json_object_object_get(doc,"font_size"))s.fontSize=std::clamp(json_object_get_int(e),12,34);
     if(auto *e=json_object_object_get(doc,"font_family");json_object_is_type(e,json_type_string)){
         string family=json_object_get_string(e);

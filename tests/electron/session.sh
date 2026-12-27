@@ -10,9 +10,13 @@ case "${DBA_EDITOR_CASE:-typing}" in
 esac
 mkdir -p "$HOME/.config/doubao-arch"
 printf '%s\n' '{"keys":{"hold":"Alt_R","toggle":"F8","language":"Control+space"},"hold_ms":230,"shift":"both","voice":"local","voice_display":"inline","context_entities":false,"voice_context":false,"predict":false,"offline_model":"lite","font_family":"思源黑体 CN","font_size":15,"vocabulary":15}' >"$HOME/.config/doubao-arch/settings.json"
+if [[ ${DBA_EDITOR_CASE:-} == popup-fixed ]];then
+    sed -i 's/^{/{"fixed_chat_panel":true,/' "$HOME/.config/doubao-arch/settings.json"
+fi
 xdotool search --name niri windowfocus
 trace=()
-if [[ ${DBA_TIMING:-} == 1 && ${DBA_EDITOR_CASE:-typing} == typing ]];then
+if [[ ${DBA_TIMING:-} == 1 && ${DBA_EDITOR_CASE:-typing} == typing ]] ||
+   [[ ${DBA_EDITOR_CASE:-} == popup-repeat || ${DBA_EDITOR_CASE:-} == popup-fixed ]];then
     trace=(WAYLAND_DEBUG=client)
 fi
 env "${trace[@]}" DOUBAO_ARCH_TEST_EVENTS=1 "$runtime/bin/doubao-wayland" "$runtime" >"$out/direct.log" 2>&1 &

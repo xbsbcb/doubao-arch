@@ -34,7 +34,7 @@ DBA_TEST_LAYOUT=laptop DBA_EDITOR_CASE=popup-bottom tests/nested.sh tests/electr
 DBA_TEST_ASSETS="$HOME/.local/share/doubao-arch/assets" DBA_EDITOR_CASE=aftertoggle tests/nested.sh tests/voice-fixture.sh
 ```
 
-源码归档可用 `tools/source-archive.sh v2.0.0 2.0.0` 从 Git 标签重新生成。归档排除引用本身哈希的 AUR 配方，生成后请与 `packaging/aur/doubao-arch/PKGBUILD` 中的首个 SHA-256 比对。维护包时在配方目录执行 `makepkg --printsrcinfo > .SRCINFO`，然后先在干净环境验证构建。
+源码归档可用 `tools/source-archive.sh v2.0.1 2.0.1` 从 Git 标签重新生成。归档排除引用本身哈希的 AUR 配方，生成后请与 `packaging/aur/doubao-arch/PKGBUILD` 中的首个 SHA-256 比对。维护包时在配方目录执行 `makepkg --printsrcinfo > .SRCINFO`，然后先在干净环境验证构建。
 
 ## 启动器焦点回归
 
@@ -49,4 +49,18 @@ DBA_TEST_ASSETS="$HOME/.local/share/doubao-arch/assets" DBA_EDITOR_CASE=aftertog
 ```bash
 DBA_TEST_LAYOUT=laptop tests/nested.sh tests/launcher.sh
 DBA_TEST_LAYOUT=laptop tests/nested.sh tests/late-caret.sh
+```
+
+## 2.0.1 反复删空拼音
+
+[本机 Fcitx5 5.1.25 的经典界面实现](https://github.com/fcitx/fcitx5/blob/5.1.25/src/ui/classic/waylandinputwindow.cpp#L197-L250)在隐藏时会销毁原输入面板角色和表面。使用独立 niri 会话和 WowType 对照，三轮输入、退格删空均观察到这个过程。
+
+新版沿用这一做法，同时在隐藏期间创建不可见的新角色，以便接收后续光标变化。靠近屏幕底部时，等待候选的第一帧和完整候选使用一致的页面高度。透明留白不接受鼠标输入。若希望完全避开合成器的输入弹窗翻转，可以在外观页启用固定位置，使用不占键盘焦点的 layer-shell 窗口。
+
+在 1920×1080 的 niri 桌面和 942×1056 的 Electron 窗口里，不移动光标，输入 ces 后用三次退格删空，反复四轮。跟随位置均为 (147,795)，固定位置均为 (856,436)。两种方式的五个候选均可命中，删空后无残留输入区域，没有向正文提交内容。采用 ChatGPT 渲染运行时和空白测试编辑器还验证了五轮跟随定位。旧版在该隔离环境中未稳定复现真实应用的持续截断，以上结果只覆盖测试场景。
+
+```bash
+DBA_TEST_LAYOUT=laptop DBA_EDITOR_CASE=popup-repeat tests/nested.sh tests/electron/session.sh
+DBA_TEST_LAYOUT=laptop DBA_EDITOR_CASE=popup-fixed tests/nested.sh tests/electron/session.sh
+tests/nested.sh tests/popup-settings.sh
 ```

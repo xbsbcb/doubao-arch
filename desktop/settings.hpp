@@ -20,6 +20,7 @@ struct Settings {
     string tap="both";
     bool predict=false,context=true,chinesePunct=true;
     bool online=false;
+    bool fixedChatPanel=false;
     bool entities=true,voiceContext=true;
     string font="Source Han Sans CN";
     int fontSize=17;

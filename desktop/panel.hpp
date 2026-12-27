@@ -47,12 +47,16 @@ class Panel {
     bool pendingDraw_=false;
     int outputHeight_=0,caretY_=0,caretHeight_=0;
     int contentOffset_=0;
+    int extent_=0;
+    bool displayedCandidates_=false;
+    bool fixedChat_=false;
     int64_t caretDeadline_=0;
     int64_t readingAt_=0;
     string queuedReading_;
     PanelView last_;
     Choices pendingChoices_;
     void makeSurface();
+    void retireSurface();
     void render();
     void unmap();
     void onCaret(int32_t,int32_t,int32_t,int32_t);
@@ -65,6 +69,8 @@ public:
     void pointer(wl_seat*,bool);
     void bindLayerShell(wl_registry*,uint32_t,uint32_t);
     void resetCaret();
+    void beginReading(bool fixed);
+    bool fixed()const{return fixedChat_&&layerManager_&&!fallbackClosed_;}
     void setOutputHeight(int height);
     bool hasCaret()const{return freshCaret_;}
     void invalidateCaret(){freshCaret_=false;}

@@ -3,7 +3,7 @@
 set -euo pipefail
 cd "$(dirname "$0")/.."
 ref=${1:-HEAD}
-version=${2:-2.0.0}
+version=${2:-2.0.1}
 [[ $version =~ ^[0-9]+\.[0-9]+\.[0-9]+$ ]]
 tree=$(git rev-parse --verify "$ref^{tree}")
 mkdir -p build/releases

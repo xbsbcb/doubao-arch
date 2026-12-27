@@ -53,8 +53,9 @@ void Panel::makeSurface(){
     surface_=wl_compositor_create_surface(comp_);
     static const wl_surface_listener surfaceEvents={
         [](void *,wl_surface*,wl_output*){},[](void *,wl_surface*,wl_output*){},
-        [](void *v,wl_surface*,int32_t scale){
+        [](void *v,wl_surface *s,int32_t scale){
             auto &p=*static_cast<Panel*>(v);
+            if(s!=p.surface_)return;
             int next=std::clamp(scale,1,4);
             if(next!=p.scale_){p.scale_=next;if(p.mapped_)p.render();}
         },
@@ -63,11 +64,27 @@ void Panel::makeSurface(){
     wl_surface_add_listener(surface_,&surfaceEvents,this);
     popup_=zwp_input_method_v2_get_input_popup_surface(im_,surface_);
     static const zwp_input_popup_surface_v2_listener events={
-        [](void *v,zwp_input_popup_surface_v2*,int32_t x,int32_t y,int32_t w,int32_t h){
-            static_cast<Panel*>(v)->onCaret(x,y,w,h);
+        [](void *v,zwp_input_popup_surface_v2 *role,int32_t x,int32_t y,int32_t w,int32_t h){
+            auto &p=*static_cast<Panel*>(v);
+            if(role==p.popup_)p.onCaret(x,y,w,h);
         }
     };
     zwp_input_popup_surface_v2_add_listener(popup_,&events,this);
+}
+void Panel::retireSurface(){
+    // The input popup role is tied to the surface. A new composition must
+    // never inherit an old role, input region, scale callback, or hitbox.
+    if(popup_)zwp_input_popup_surface_v2_destroy(popup_);
+    if(surface_)wl_surface_destroy(surface_);
+    popup_=nullptr;surface_=nullptr;
+    contentOffset_=extent_=width_=count_=0;
+    px_=py_=-1;
+    displayedCandidates_=false;
+}
+void Panel::beginReading(bool fixedPosition){
+    if(!displayedCandidates_&&mapped_&&!last_.choices)hide();
+    fixedChat_=fixedPosition;
+    makeSurface();
 }
 void Panel::bindLayerShell(wl_registry *reg,uint32_t name,uint32_t version){
     if(layerManager_||version<3)return;
@@ -101,13 +118,13 @@ bool Panel::prepareFallback(int width,int height){
                 zwlr_layer_surface_v1_ack_configure(role,serial);
                 const bool first=!p.fallbackReady_;
                 p.fallbackReady_=true;
-                if(first&&p.last_.choices&&!p.freshCaret_)p.render();
+                if(first&&(p.last_.choices||!p.last_.preedit.empty())&&(p.fixed()||!p.freshCaret_))p.render();
             },
             [](void *data,zwlr_layer_surface_v1 *role){
                 auto &p=*static_cast<Panel*>(data);
                 if(role!=p.fallbackRole_)return;
                 p.clearFallback();p.fallbackClosed_=true;
-                if(p.last_.choices)p.render();
+                if(p.last_.choices||!p.last_.preedit.empty())p.render();
             }
         };
         zwlr_layer_surface_v1_add_listener(fallbackRole_,&listener,this);
@@ -125,7 +142,7 @@ bool Panel::prepareFallback(int width,int height){
 void Panel::resetCaret(){
     hide();
     caretDeadline_=0;
-    trackCaret_=freshCaret_=pendingDraw_=fallbackClosed_=false;
+    trackCaret_=freshCaret_=pendingDraw_=fallbackClosed_=fixedChat_=false;
     outputHeight_=caretY_=caretHeight_=contentOffset_=0;
 }
 void Panel::setOutputHeight(int height){
@@ -141,7 +158,7 @@ void Panel::onCaret(int32_t x,int32_t y,int32_t w,int32_t h){
     if(getenv("DOUBAO_ARCH_TEST_EVENTS"))fprintf(stderr,"anchor %d %d %d %d\n",x,y,w,h);
     if(h<=0||w<0||x<0||y<0){
         freshCaret_=false;
-        if(mapped_&&trackCaret_&&last_.choices&&!usingFallback_)render();
+        if(mapped_&&trackCaret_&&last_.choices&&!usingFallback_&&!fixed())render();
         return;
     }
     const bool moved=caretY_!=y||caretHeight_!=h;
@@ -149,7 +166,7 @@ void Panel::onCaret(int32_t x,int32_t y,int32_t w,int32_t h){
     caretHeight_=h;
     freshCaret_=true;
     caretDeadline_=0;
-    if(pendingDraw_||fallback_||(mapped_&&last_.choices&&moved&&trackCaret_))render();
+    if(!fixed()&&(pendingDraw_||fallback_||(mapped_&&last_.choices&&moved&&trackCaret_)))render();
 }
 int64_t Panel::expiry()const{
     if(!readingAt_)return caretDeadline_;
@@ -173,11 +190,12 @@ void Panel::tick(int64_t now){
     }
     readingAt_=0;
     if(queuedReading_.empty())return;
-    if(trackCaret_&&!freshCaret_&&!mapped_)return;
+    if(trackCaret_&&!freshCaret_&&!mapped_&&!fixed())return;
     if(mapped_&&last_.choices){
         last_.preedit=queuedReading_;
     }else{
         last_={};
+        last_.preedit=queuedReading_;
         last_.status=queuedReading_;
     }
     queuedReading_.clear();
@@ -248,7 +266,7 @@ void Panel::draw(const PanelView &view) {
         pendingChoices_=*view.choices;
         last_.choices=&pendingChoices_;
     }
-    if(caretDeadline_&&view.choices&&!view.choices->items.empty()){
+    if(!fixed()&&caretDeadline_&&view.choices&&!view.choices->items.empty()){
         pendingDraw_=true;
         unmap();
         return;
@@ -257,9 +275,16 @@ void Panel::draw(const PanelView &view) {
 }
 void Panel::render(){
     pendingDraw_=false;
+    makeSurface();
     const auto dims=dimensions(last_);
     int w=dims.width,h=dims.height;
-    const bool safe=trackCaret_&&!freshCaret_&&dims.count&&layerManager_&&!fallbackClosed_;
+    // A slow first reply may draw the reading strip before the list, and
+    // a later syllable may have fewer candidates. Reserve one page from
+    // the first frame near the bottom, without making the padding clickable.
+    const bool reading=dims.count||!last_.preedit.empty();
+    if(reading)displayedCandidates_=true;
+    const bool safe=(fixed()&&reading)||
+        (trackCaret_&&!freshCaret_&&dims.count&&layerManager_&&!fallbackClosed_);
     if(safe){
         if(!prepareFallback(w,h))return;
     }else clearFallback();
@@ -270,20 +295,23 @@ void Panel::render(){
     // Extend the transparent bounds just enough to choose the upper side.
     // Keep the painted content and all pointer hitboxes aligned with the caret.
     int leading=0,trailing=0;
-    if(trackCaret_&&freshCaret_&&dims.count&&outputHeight_>0&&
+    if(!safe&&trackCaret_&&freshCaret_&&reading&&outputHeight_>0&&
        caretY_<=outputHeight_+128&&caretHeight_<=256){
         constexpr int clearBottom=88;
+        const int page=std::max(h,dims.top+dims.row*pageSize+8);
         const int space=outputHeight_-caretY_-caretHeight_;
-        if(space<h+clearBottom&&caretY_>=h+clearBottom){
-            leading=std::max(0,space-h+1);
+        if(space<page+clearBottom&&caretY_>=page+clearBottom){
+            extent_=std::max({extent_,page,space+1});
+            leading=std::max(0,extent_-h);
             trailing=std::max(0,caretY_-(outputHeight_-clearBottom));
         }
     }
     const int sw=w*scale_,sh=(h+leading+trailing)*scale_;
     auto *f=allocate(shm_,sw,sh);
     if(!f)return;
-    if(getenv("DOUBAO_ARCH_TEST_EVENTS"))fprintf(stderr,"popup geometry %d %d rows=%d top=%d rowh=%d horizontal=0 fallback=%d\n",
-        w,h,dims.count,dims.top,dims.row,int(safe));
+    if(getenv("DOUBAO_ARCH_TEST_EVENTS"))fprintf(stderr,
+        "popup geometry %d %d rows=%d top=%d rowh=%d horizontal=0 fallback=%d fixed=%d surface_h=%d\n",
+        w,h,dims.count,dims.top,dims.row,int(safe),int(fixed()),h+leading+trailing);
     if(contentOffset_!=leading)px_=py_=-1;
     contentOffset_=leading;
     count_=dims.count;top_=dims.top;rowH_=dims.row;
@@ -317,14 +345,23 @@ void Panel::hide(){
     pendingDraw_=false;
     last_={};
     pendingChoices_={};
+    const bool visible=mapped_||displayedCandidates_||fallback_;
     unmap();
+    caretDeadline_=0;fixedChat_=false;
+    if(visible){
+        retireSurface();
+        // Smithay only delivers text_input_rectangle to a live role.
+        // Subscribe while hidden so pointer movement and the next edit
+        // are observed, even when the next key is in the very same field.
+        if(im_)makeSurface();
+    }
 }
 void Panel::release(){
+    im_=nullptr;
     hide();
+    retireSurface();
     if(layerManager_)zwlr_layer_shell_v1_destroy(layerManager_);
     layerManager_=nullptr;
-    if(popup_)zwp_input_popup_surface_v2_destroy(popup_);
-    if(surface_)wl_surface_destroy(surface_);
     if(cursor_)wl_surface_destroy(cursor_);
     if(theme_)wl_cursor_theme_destroy(theme_);
     if(pointer_)wl_pointer_release(pointer_);
