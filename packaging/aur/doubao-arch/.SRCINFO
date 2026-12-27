@@ -1,6 +1,6 @@
 pkgbase = doubao-arch
 	pkgdesc = Unofficial Doubao Pinyin adapter for Wayland with downloadable offline speech and dictionaries
-	pkgver = 2.0.0
+	pkgver = 2.0.1
 	pkgrel = 1
 	url = https://github.com/xbsbcb/doubao-arch
 	arch = x86_64
@@ -49,10 +49,10 @@ pkgbase = doubao-arch
 	optdepends = noto-fonts-cjk: Chinese fonts
 	noextract = DoubaoImeInstaller_v1010305_release_20261211_171010_0bed82ab.zip
 	noextract = pypinyin-0.55.0-py2.py3-none-any.whl
-	source = https://github.com/xbsbcb/doubao-arch/releases/download/v2.0.0/doubao-arch-2.0.0.tar.gz
+	source = https://github.com/xbsbcb/doubao-arch/releases/download/v2.0.1/doubao-arch-2.0.1.tar.gz
 	source = https://lf-wave.doubaocdn.com/obj/doubao-ime/app/macos/DoubaoImeInstaller_v1010305_release_20261211_171010_0bed82ab.zip
 	source = https://files.pythonhosted.org/packages/b9/7b/4cabc76fcc21c3c7d5c671d8783984d30ac9d3bb387c4ba784fca3cdfa3a/pypinyin-0.55.0-py2.py3-none-any.whl
-	sha256sums = b2d59d485d4340085c862a37368c02187fc0b59a233887d2ef5c69fd59be0fa4
+	sha256sums = a7adec2d943e7a1789513dfbe7a6c01b6a5b2ca0ca461577feda75cca5d2bf3e
 	sha256sums = 146c819062d4301190762a06a77a3b245ef4412a74f604a36c35a785892db6d8
 	sha256sums = d53b1e8ad2cdb815fb2cb604ed3123372f5a28c6f447571244aca36fc62a286f
 

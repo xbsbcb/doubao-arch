@@ -1,6 +1,6 @@
 # Maintainer: xbsbcb <139330219+xbsbcb@users.noreply.github.com>
 pkgname=doubao-arch
-pkgver=2.0.0
+pkgver=2.0.1
 pkgrel=1
 pkgdesc='Unofficial Doubao Pinyin adapter for Wayland with downloadable offline speech and dictionaries'
 arch=('x86_64')
@@ -23,7 +23,7 @@ source=("$url/releases/download/v$pkgver/$pkgname-$pkgver.tar.gz"
         "https://lf-wave.doubaocdn.com/obj/doubao-ime/app/macos/$_macfile"
         "https://files.pythonhosted.org/packages/b9/7b/4cabc76fcc21c3c7d5c671d8783984d30ac9d3bb387c4ba784fca3cdfa3a/$_wheel")
 noextract=("$_macfile" "$_wheel")
-sha256sums=('b2d59d485d4340085c862a37368c02187fc0b59a233887d2ef5c69fd59be0fa4'
+sha256sums=('a7adec2d943e7a1789513dfbe7a6c01b6a5b2ca0ca461577feda75cca5d2bf3e'
             '146c819062d4301190762a06a77a3b245ef4412a74f604a36c35a785892db6d8'
             'd53b1e8ad2cdb815fb2cb604ed3123372f5a28c6f447571244aca36fc62a286f')
 
